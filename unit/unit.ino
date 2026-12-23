@@ -2,7 +2,7 @@
   Split Flap Arduino Nano Unit
 *********/
 
-//#define SERIAL_ENABLE // uncomment for serial debug communication
+#define SERIAL_ENABLE // uncomment for serial debug communication
 //#define TEST_ENABLE   // uncomment for Test mode. Rotates through a few character to make sure unit is working. These characters should be displayed in the correct order: " ", "Z", "A", "U", "N", "?", "0", "1", "2", "9"
 
 #include <Arduino.h>
