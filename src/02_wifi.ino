@@ -1,7 +1,17 @@
-#include "declarations.h"
+#include <Arduino.h>
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+#include <Ticker.h>
+#include <ArduinoOTA.h>
+#include <ArduinoJson.h>
+#include <Wire.h>
+#include <PubSubClient.h>
 #include <WiFiManager.h>
 #include <FS.h>
 #include <LittleFS.h>
+#include <ESP8266WebServer.h>
+#include "declarations.h"
+
 
 // Config file path
 const char* CONFIG_FILE = "/config.json";
@@ -10,7 +20,7 @@ const char* CONFIG_FILE = "/config.json";
 char cfg_mqtt_server[64] = "";
 char cfg_mqtt_port[6] = "1883";
 char cfg_mqtt_user[32] = "";
-char cfg_mqtt_pass[32] = "";
+char cfg_mqtt_pass[128] = "";
 char cfg_device_name[32] = "flaps-01";
 
 // Flag for saving config
@@ -41,15 +51,14 @@ bool loadConfig() {
     return false;
   }
 
-  size_t size = configFile.size();
-  std::unique_ptr<char[]> buf(new char[size]);
-  configFile.readBytes(buf.get(), size);
+  // Parse directly from the stream: no manual buffer, so no missing
+  // NUL terminator / out-of-bounds read.
+  JsonDocument doc;
+  DeserializationError error = deserializeJson(doc, configFile);
   configFile.close();
-
-  StaticJsonDocument<512> doc;
-  DeserializationError error = deserializeJson(doc, buf.get());
   if (error) {
-    Serial.println("Failed to parse config file");
+    Serial.print("Failed to parse config file: ");
+    Serial.println(error.c_str());
     return false;
   }
 
@@ -69,7 +78,7 @@ bool loadConfig() {
 bool saveConfig() {
   Serial.println("Saving config...");
 
-  StaticJsonDocument<512> doc;
+  JsonDocument doc;
   doc["mqtt_server"] = cfg_mqtt_server;
   doc["mqtt_port"] = cfg_mqtt_port;
   doc["mqtt_user"] = cfg_mqtt_user;
@@ -120,7 +129,7 @@ void connectToWifi() {
   WiFiManagerParameter custom_mqtt_server("mqtt_server", "MQTT Server", cfg_mqtt_server, 64);
   WiFiManagerParameter custom_mqtt_port("mqtt_port", "MQTT Port", cfg_mqtt_port, 6);
   WiFiManagerParameter custom_mqtt_user("mqtt_user", "MQTT User (optional)", cfg_mqtt_user, 32);
-  WiFiManagerParameter custom_mqtt_pass("mqtt_pass", "MQTT Password (optional)", cfg_mqtt_pass, 32);
+  WiFiManagerParameter custom_mqtt_pass("mqtt_pass", "MQTT Password (optional)", cfg_mqtt_pass, 128);
   WiFiManagerParameter custom_device_name("device_name", "Device Name", cfg_device_name, 32);
 
   // Add custom parameters
